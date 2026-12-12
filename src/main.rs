@@ -1,3 +1,4 @@
+mod document;
 mod tasks;
 
 use std::{env, path::Path, process::ExitCode};
