@@ -164,7 +164,10 @@ impl Workspace {
     fn save(&mut self) {
         if let Some(doc) = self.tabs.get_mut(self.active) {
             match doc.save() {
-                Ok(()) => self.status = format!("Saved {}", doc.name()),
+                Ok(()) => {
+                    self.tree.refresh();
+                    self.status = format!("Saved {}", doc.name())
+                }
                 Err(e) => self.error(e),
             }
         }
@@ -224,6 +227,7 @@ impl Workspace {
             .target
             .ok_or("Choose a Python, SQL or PlatformIO source file")?;
         doc.save()?;
+        self.tree.refresh();
         let mut settings = Settings::load(&self.root)?;
         if self.interpreter.is_some() {
             settings.python = self.interpreter.clone()

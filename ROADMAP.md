@@ -8,7 +8,7 @@ The user authorized implementation and GitHub pushes. Desktop base **feature/des
 
 **Cross-platform builds • 3/3 steps** — [workflow](.github/workflows/desktop.yml) written, [Linux packaging smoke check](scripts/package.py) passed, [all four hosted targets passed on the base build](https://github.com/JaminRam/Spring_ide/actions/runs/49041686793). See [download steps](README.md#github-actions-downloads).
 
-**Workspace navigation • 2/4 steps** — tree and recursive search verified. Next add a TODO list and keyboard commands. [Code](src/explorer.rs) · [Desktop check](docs/navigation.png)
+**Workspace navigation • 3/4 steps** — tree and recursive search verified. TODO list implemented. Next add keyboard commands. [Code](src/explorer.rs) · [Desktop check](docs/navigation.png)
 
 **First usable build • 6/6 steps complete (100%)**
 
@@ -111,7 +111,7 @@ The larger checklists below remain open until all parts of each item are verifie
 
 - [x] Expand nested folders, show connector lines and distinguish files from folders. Reveal active files, copy paths, create folders/files and navigate breadcrumbs. Verified 35 nested directories in [tree tests](src/explorer.rs).
 - [x] Search paths and file contents recursively on demand. Jump to matching lines. Limit background work and skip generated folders by default.
-- [ ] Todo Tree — collect TODO and FIXME comments across nested folders in a clickable list. Open the exact line and refresh after edits.
+- [x] Todo Tree — collect TODO and FIXME comments across nested folders in a clickable list. Open the exact line and refresh after edits.
 - [ ] Path IntelliSense — complete relative import and link paths from the current file. Test nested directories, spaces and platform separators.
 - [ ] Prettier — optional per-project format on save for supported languages. Preserve edits and report formatter failures. Use language-specific formatters for Python, SQL and C/C++.
 - [ ] ESLint — on-demand JavaScript and TypeScript diagnostics using trusted local configuration. Unload when unused.
@@ -143,6 +143,7 @@ The named tools describe desired functionality. No third-party extension runtime
 | 2026-12-12 | Packaging 2/3 • Standard hosted runners, seven-day artifacts | Eight tests and Linux package passed. Use report.sql for SQLite. mean.sql uses PostgreSQL syntax. |
 | 2026-12-12 | Packaging 3/3 • Windows, Linux and both Mac builds passed | [Hosted run](https://github.com/JaminRam/Spring_ide/actions/runs/49041686793). UI checks remain platform-specific. |
 | 2026-12-12 | Navigation 2/4 • Tree, breadcrumbs and project search. Seven requested tools added to K and L. | [Explorer](src/explorer.rs), [screenshot](docs/navigation.png), 11 tests passed. |
+| 2026-12-12 | Navigation 3/4 • On-demand clickable TODO and FIXME comments | [Marker tests and explorer](src/explorer.rs). Scans saved text with line-oriented heuristics. |
 
 ## Maintenance rule
 

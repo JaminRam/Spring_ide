@@ -70,7 +70,9 @@ impl Tree {
         if !path.starts_with(root) {
             return;
         }
-        self.search.clear();
+        if !self.search.tasks {
+            self.search.clear();
+        }
         self.selected = path.to_owned();
         if path.strip_prefix(root).unwrap().components().any(|c| {
             matches!(
@@ -179,6 +181,47 @@ use std::{
     thread,
 };
 
+// Line comments in the primary languages. Ignore markers inside quoted strings.
+fn task_comment(line: &str) -> bool {
+    let mut quote = None;
+    let mut escaped = false;
+    for (i, ch) in line.char_indices() {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        if let Some(q) = quote {
+            if ch == '\\' {
+                escaped = true
+            }
+            if q == ch {
+                quote = None
+            }
+        } else if matches!(ch, '\'' | '"' | '`') {
+            quote = Some(ch)
+        } else if ["#", "//", "--", "/*", "<!--"]
+            .iter()
+            .any(|prefix| line[i..].starts_with(prefix))
+        {
+            return line[i..]
+                .split(|c: char| !c.is_alphanumeric() && c != '_')
+                .any(|word| {
+                    word.eq_ignore_ascii_case("todo") || word.eq_ignore_ascii_case("fixme")
+                });
+        }
+    }
+    false
+}
+
+#[test]
+fn task_markers_are_words_in_comments() {
+    assert!(task_comment("x = 'a' # TODO: add tests"));
+    assert!(task_comment("SELECT 1; -- FIXME"));
+    assert!(task_comment("/* todo(owner) */"));
+    assert!(!task_comment("print('# TODO')"));
+    assert!(!task_comment("// todo_count"));
+}
+
 struct Hit {
     path: PathBuf,
     line: Option<usize>,
@@ -187,6 +230,7 @@ struct Hit {
 #[derive(Default)]
 struct Search {
     text: String,
+    tasks: bool,
     contents: bool,
     focus: bool,
     hits: Vec<Hit>,
@@ -203,11 +247,12 @@ impl Search {
         self.changed = Some(std::time::Instant::now());
     }
     fn clear(&mut self) {
+        self.tasks = false;
         self.text.clear();
         self.invalidate();
     }
     fn update(&mut self, ctx: &Context, root: &Path, show_generated: bool) {
-        if self.text.is_empty() {
+        if self.text.is_empty() && !self.tasks {
             return;
         }
         if let Some(time) = self.changed {
@@ -220,7 +265,8 @@ impl Search {
             self.rx = Some(rx);
             let query = self.text.to_lowercase();
             let root = root.to_owned();
-            let contents = self.contents;
+            let tasks = self.tasks;
+            let contents = self.contents || tasks;
             let ctx = ctx.clone();
             let token = std::sync::Arc::downgrade(&self.token);
             thread::spawn(move || {
@@ -248,7 +294,9 @@ impl Search {
                                 continue;
                             }
                             for (n, line) in text.lines().enumerate() {
-                                if line.to_lowercase().contains(&query) {
+                                if (!tasks || task_comment(line))
+                                    && line.to_lowercase().contains(&query)
+                                {
                                     let preview = line.trim().chars().take(120).collect();
                                     if tx
                                         .send(Hit {
@@ -310,7 +358,14 @@ const MUTED: Color32 = Color32::from_rgb(144, 162, 179);
 type Open = Option<(PathBuf, Option<usize>)>;
 
 impl Tree {
+    pub fn toggle_tasks(&mut self) {
+        let enable = !self.search.tasks;
+        self.search.clear();
+        self.search.tasks = enable;
+    }
+
     pub fn focus_search(&mut self, contents: bool) {
+        self.search.tasks = false;
         self.search.contents = contents;
         self.search.focus = true;
         self.search.invalidate();
@@ -387,6 +442,13 @@ impl Tree {
                         ui.close_menu()
                     }
                 });
+                if ui
+                    .small_button(if self.search.tasks { "Tree" } else { "TODO" })
+                    .on_hover_text("Toggle TODO and FIXME comments")
+                    .clicked()
+                {
+                    self.toggle_tasks()
+                }
                 if ui.small_button("Refresh").clicked() {
                     self.refresh()
                 }
@@ -434,7 +496,9 @@ impl Tree {
             let r = ui.add(
                 TextEdit::singleline(&mut text.text)
                     .desired_width((ui.available_width() - 100.).max(80.))
-                    .hint_text(if text.contents {
+                    .hint_text(if text.tasks {
+                        "Filter TODO / FIXME"
+                    } else if text.contents {
                         "Search file contents"
                     } else {
                         "Find files  ·  Ctrl P"
@@ -451,10 +515,17 @@ impl Tree {
                 enter = true
             }
             if ui
-                .small_button(if text.contents { "Text" } else { "Files" })
+                .small_button(if text.tasks {
+                    "Tasks"
+                } else if text.contents {
+                    "Text"
+                } else {
+                    "Files"
+                })
                 .on_hover_text("Switch between path and content search")
                 .clicked()
             {
+                text.tasks = false;
                 text.contents = !text.contents;
                 text.invalidate();
                 text.focus = true
@@ -466,7 +537,7 @@ impl Tree {
             }
         });
         ui.separator();
-        if !self.search.text.is_empty() {
+        if self.search.tasks || !self.search.text.is_empty() {
             self.search.update(ui.ctx(), root, self.show_generated);
             let s = &self.search;
             ui.colored_label(
@@ -494,8 +565,15 @@ impl Tree {
                     {
                         choice = Some((hit.path.clone(), hit.line));
                     }
-                    if hit.line.is_some() {
-                        ui.label(RichText::new(&hit.preview).monospace().size(12.));
+                    if hit.line.is_some()
+                        && ui
+                            .add(
+                                Label::new(RichText::new(&hit.preview).monospace().size(12.))
+                                    .sense(Sense::click()),
+                            )
+                            .clicked()
+                    {
+                        choice = Some((hit.path.clone(), hit.line));
                     }
                 }
             });
