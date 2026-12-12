@@ -66,6 +66,7 @@ struct Workspace {
     focus_editor: bool,
     interpreter: Option<PathBuf>,
     revision: u64,
+    highlight: Option<(String, egui::text::LayoutJob)>,
 }
 
 impl Workspace {
@@ -82,6 +83,8 @@ impl Workspace {
         v.widgets.noninteractive.fg_stroke.color = Color32::from_rgb(205, 214, 222);
         ctx.set_visuals(v);
         ctx.style_mut(|s| {
+            s.visuals.widgets.inactive.weak_bg_fill = Color32::from_rgb(36, 44, 53);
+            s.visuals.widgets.inactive.fg_stroke.color = Color32::from_rgb(215, 223, 232);
             s.spacing.button_padding = vec2(9., 5.);
             s.spacing.item_spacing = vec2(7., 5.);
             s.text_styles
@@ -174,7 +177,8 @@ impl Workspace {
             ),
         };
         if confirm {
-            self.pending = Some(action)
+            self.pending = Some(action);
+            ctx.request_repaint();
         } else {
             self.perform(ctx, action)
         }
@@ -229,7 +233,8 @@ impl Workspace {
     }
 
     fn toolbar(&mut self, ctx: &Context) {
-        let key = |k| ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND, k));
+        let enabled = self.pending.is_none();
+        let key = |k| enabled && ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND, k));
         TopBottomPanel::top("tools")
             .exact_height(45.)
             .show(ctx, |ui| {
@@ -276,7 +281,7 @@ impl Workspace {
                                     )
                                     .on_hover_text("Save and run trusted code (F5)")
                                     .clicked()
-                                    || ctx.input(|i| i.key_pressed(Key::F5));
+                                    || (enabled && ctx.input(|i| i.key_pressed(Key::F5)));
                                 ComboBox::from_id_salt("target")
                                     .selected_text(target.label())
                                     .show_ui(ui, |ui| {
@@ -392,7 +397,7 @@ impl Workspace {
                 .show(ctx, |ui| {
                     ui.add_space(9.);
                     ui.horizontal(|ui| {
-                        ui.label(RichText::new("EXPLORER").small().strong().color(MUTED));
+                        ui.label(RichText::new("EXPLORER").size(12.).strong().color(MUTED));
                         if ui.small_button("Refresh").clicked() {
                             self.tree.clear()
                         }
@@ -407,7 +412,7 @@ impl Workspace {
         if self.drawer {
             TopBottomPanel::bottom("log")
                 .resizable(true)
-                .default_height(187.)
+                .default_height(222.)
                 .min_height(70.)
                 .show(ctx, |ui| {
                     ui.horizontal(|ui| {
@@ -423,9 +428,12 @@ impl Workspace {
                         }
                     });
                     ui.separator();
-                    ScrollArea::both().stick_to_bottom(true).show(ui, |ui| {
-                        ui.monospace(&self.output);
-                    });
+                    ScrollArea::both()
+                        .auto_shrink([false, false])
+                        .stick_to_bottom(true)
+                        .show(ui, |ui| {
+                            ui.monospace(&self.output);
+                        });
                 });
         }
     }
@@ -472,7 +480,7 @@ impl Workspace {
                 }
             });
         });
-        if ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::W)) {
+        if self.pending.is_none() && ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::W)) {
             close = Some(self.active)
         }
         if let Some(i) = close {
@@ -489,7 +497,7 @@ impl Workspace {
                     .display()
                     .to_string(),
             )
-            .small()
+            .size(12.)
             .color(MUTED),
         );
         let mut search = false;
@@ -535,7 +543,15 @@ impl Workspace {
         let ext = doc.path.extension().and_then(|e| e.to_str()).unwrap_or("");
         let mut layout = |ui: &Ui, text: &str, _: f32| {
             let job = if text.len() < 128 * 1024 {
-                syntax::layout(text, ext, 15.)
+                // Reuse tokens while the cursor blinks or a background command streams output.
+                match &self.highlight {
+                    Some((lang, job)) if lang == ext && job.text == text => job.clone(),
+                    _ => {
+                        let parsed = syntax::layout(text, ext, 15.);
+                        self.highlight = Some((ext.to_string(), parsed.clone()));
+                        parsed
+                    }
+                }
             } else {
                 egui::text::LayoutJob::simple(
                     text.to_owned(),
@@ -656,16 +672,15 @@ impl eframe::App for Workspace {
                     }
                 });
             });
-            ctx.request_repaint_after(Duration::from_millis(150));
-            return;
+            if self.pending.is_none() {
+                ctx.request_repaint();
+                return;
+            }
         }
         self.toolbar(ctx);
         self.panels(ctx);
         CentralPanel::default()
             .frame(Frame::new().fill(EDITOR).inner_margin(9))
             .show(ctx, |ui| self.editor(ui));
-        if self.pending.is_some() {
-            ctx.request_repaint()
-        }
     }
 }

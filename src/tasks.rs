@@ -190,3 +190,62 @@ pub fn sqlite(file: &Path, db: &Path) -> Result<()> {
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn both_config_formats_and_conflict() -> Result<()> {
+        let d = tempfile::tempdir()?;
+        let root = d.path();
+        let json = root.join("spring.json");
+        fs::write(
+            &json,
+            r#"{"python":"custom/python","postgres_service":"demo"}"#,
+        )?;
+        let config = Settings::load(root)?;
+        assert_eq!(config.interpreter(root), root.join("custom/python"));
+        fs::write(
+            root.join("spring.toml"),
+            "python='custom/python'\npostgres_service='demo'",
+        )?;
+        assert!(Settings::load(root).is_err());
+        fs::remove_file(json)?;
+        let other = Settings::load(root)?;
+        assert_eq!(other.interpreter(root), config.interpreter(root));
+        assert_eq!(other.postgres_service, config.postgres_service);
+        Ok(())
+    }
+    #[test]
+    fn postgres_requires_a_service_and_disables_prompts() {
+        let root = Path::new(".");
+        let file = Path::new("query.sql");
+        let mut config = Settings::default();
+        assert!(Target::Postgres.command(root, file, &config).is_err());
+        config.postgres_service = Some("demo".into());
+        let cmd = Target::Postgres.command(root, file, &config).unwrap();
+        assert!(cmd.get_args().any(|a| a == "-w"));
+        assert!(cmd
+            .get_envs()
+            .any(|(key, v)| key == "PGSERVICE" && v.unwrap() == "demo"));
+    }
+    #[test]
+    fn embedded_upload_is_explicit() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let root = dir.path();
+        let file = root.join("src/main.cpp");
+        let settings = Settings::default();
+        assert!(Target::Build.command(root, &file, &settings).is_err());
+        fs::write(root.join("platformio.ini"), "[env:uno]")?;
+        for target in [Target::Build, Target::Upload] {
+            let cmd = target.command(root, &file, &settings)?;
+            assert_eq!(
+                cmd.get_args().any(|a| a == "upload"),
+                target == Target::Upload
+            );
+        }
+        let micro = Target::MicroPython.command(root, &root.join("board.py"), &settings)?;
+        assert!(micro.get_args().any(|a| a == "mpremote"));
+        Ok(())
+    }
+}

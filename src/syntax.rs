@@ -73,3 +73,23 @@ pub fn layout(source: &str, extension: &str, size: f32) -> LayoutJob {
     }
     job
 }
+
+#[test]
+fn highlighter_preserves_unicode_and_incomplete_strings() {
+    for text in [
+        "λ = 'é' # 🌡\n",
+        "select 'a;'; -- note",
+        "x = \"open\n# line two",
+        "",
+    ] {
+        let job = layout(text, "py", 15.);
+        assert_eq!(job.text, text);
+        assert_eq!(
+            job.sections
+                .iter()
+                .map(|s| &job.text[s.byte_range.clone()])
+                .collect::<String>(),
+            text
+        );
+    }
+}

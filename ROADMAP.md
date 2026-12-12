@@ -6,7 +6,7 @@ Updated 2026-12-12 · Implementation · Spring IDE (formerly Sprig)
 
 The user authorized implementation and GitHub pushes. Work on **feature/desktop-mvp**. Keep direction D (hybrid) and load external tools on demand. The table below measures this first usable slice only. The longer-term scope follows.
 
-**First usable build • 4/6 steps complete (67%)**
+**First usable build • 5/6 steps complete (83%)**
 
 | Step | State | Reference |
 |---|---|---|
@@ -14,26 +14,26 @@ The user authorized implementation and GitHub pushes. Work on **feature/desktop-
 | 2. Shared execution and configuration | Done | [CLI](src/main.rs), [targets](src/tasks.rs) |
 | 3. File and editing model | Done | [Document model and tests](src/document.rs) |
 | 4. Desktop integration | Done | [Desktop](src/desktop.rs), [highlighting](src/syntax.rs), [jobs](src/job.rs) |
-| 5. Verification | Pending | |
+| 5. Verification | Done | [Test record](docs/verification.md), [CLI tests](tests/cli.rs) |
 | 6. Usage and handoff | Pending | |
 
-Next — exercise integrations and refine the drawer. No agent sandbox or secret broker exists. Never connect agents to this developer-run prototype.
+Next — complete the setup guide and handoff. No agent sandbox or secret broker exists. Never connect agents to this developer-run prototype.
 
 ## Gantt-style plan
 
-Columns are dependency stages with no duration estimates. ■ means planned work, ◐ means active planning, ✓ means verified. Only move to ✓ with evidence in the log. Overlap shows work that can proceed together.
+Columns are dependency stages with no duration estimates. ■ means planned work, ◐ means in progress, ✓ means verified. Only move to ✓ with evidence in the log. Overlap shows work that can proceed together.
 
 | ID · Workstream | 0 Design | 1 Trials | 2 Core | 3 Tools | 4 Integration | 5 Release | 6 Expansion | Needs |
 |---|---|---|---|---|---|---|---|---|
-| A · UX and scope | ◐ | ■ | | | | | | |
-| B · Native GUI benchmarks | | ■ | | | | | | A |
-| C · Editor, CLI and config | | | ■ | ■ | | | | B |
+| A · UX and scope | ◐ | ◐ | | | | | | |
+| B · Native GUI benchmarks | | ◐ | | | | | | A |
+| C · Editor, CLI and config | | | ◐ | ■ | | | | B |
 | D · Secrets and isolation | ◐ | ■ | ■ | ■ | ■ | | | A |
-| E · Python | | | | ■ | ■ | | | C |
-| F · PostgreSQL and SQLite | | | | ■ | ■ | | | C, D |
-| G · Embedded devices | | | | ■ | ■ | | | C |
+| E · Python | | | | ◐ | ■ | | | C |
+| F · PostgreSQL and SQLite | | | | ◐ | ■ | | | C, D |
+| G · Embedded devices | | | | ◐ | ■ | | | C |
 | H · Extensions and agents | | | | | ■ | ■ | | C, D |
-| I · End-to-end tests and packaging | | | | | ■ | ■ | | C–H |
+| I · End-to-end tests and packaging | | | | | ◐ | ■ | | C–H |
 | J · Additional providers and targets | | | | | | | ■ | I |
 
 ## Scope and verification
@@ -106,6 +106,7 @@ Columns are dependency stages with no duration estimates. ■ means planned work
 | 2026-12-12 | 2/6 • Built Rust CLI. Sample Python returned 21.85 °C and SQLite returned four sorted rows. PostgreSQL and board commands need external tools. | [CLI](src/main.rs), [targets](src/tasks.rs) |
 | 2026-12-12 | 3/6 • Two tests passed for UTF-8, CRLF, external edits, binary and oversized files. | [Document model and tests](src/document.rs) |
 | 2026-12-12 | 4/6 • Linux release opened in Xvfb. Edited a copy of readings.py, saved with Ctrl+S, ran F5 and switched to report.sql. SQLite returned four rows. | [Desktop](src/desktop.rs), [highlighting](src/syntax.rs), [jobs](src/job.rs) |
+| 2026-12-12 | 5/6 • Eight tests, lint, release, two GUI runs, PostgreSQL 17 and Uno compilation passed. RAM goal remains open. Hardware untested. | [Test record](docs/verification.md), [CLI tests](tests/cli.rs) |
 
 ## Maintenance rule
 
