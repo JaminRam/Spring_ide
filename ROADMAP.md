@@ -10,6 +10,8 @@ The user authorized implementation and GitHub pushes. Desktop base **feature/des
 
 **Workspace navigation • 4/4 steps** — tree and recursive search verified. TODO list and command palette verified on Linux. [Code](src/explorer.rs) · [Desktop check](docs/navigation.png)
 
+**Requested editor tools • 2/7** — TODO tree and [relative path completion](docs/path-completion.png) delivered. Remaining items in sections K and L.
+
 **First usable build • 6/6 steps complete (100%)**
 
 | Step | State | Reference |
@@ -21,7 +23,7 @@ The user authorized implementation and GitHub pushes. Desktop base **feature/des
 | 5. Verification | Done | [Test record](docs/verification.md), [CLI tests](tests/cli.rs) |
 | 6. Usage and handoff | Done | [Setup and shortcuts](README.md), [measurements](docs/verification.md) |
 
-Next — verify interactive navigation on Windows and macOS, profile large trees and add relative path completion (K). No agent sandbox or secret broker exists. Never connect agents to this developer-run prototype.
+Next — verify interactive navigation on Windows and macOS, add inline diagnostics (K) and design the CLI broker (D) before authenticated API requests. No agent sandbox or secret broker exists. Never connect agents to this developer-run prototype.
 
 ## Gantt-style plan
 
@@ -112,7 +114,7 @@ The larger checklists below remain open until all parts of each item are verifie
 - [x] Expand nested folders, show connector lines and distinguish files from folders. Reveal active files, copy paths, create folders/files and navigate breadcrumbs. Verified 35 nested directories in [tree tests](src/explorer.rs).
 - [x] Search paths and file contents recursively on demand. Jump to matching lines. Limit background work and skip generated folders by default.
 - [x] Todo Tree — collect TODO and FIXME comments across nested folders in a clickable list. Open the exact line and refresh after edits.
-- [ ] Path IntelliSense — complete relative import and link paths from the current file. Test nested directories, spaces and platform separators.
+- [x] Path IntelliSense — complete relative import and link paths from the current file. Test nested directories, spaces and platform separators.
 - [ ] Prettier — optional per-project format on save for supported languages. Preserve edits and report formatter failures. Use language-specific formatters for Python, SQL and C/C++.
 - [ ] ESLint — on-demand JavaScript and TypeScript diagnostics using trusted local configuration. Unload when unused.
 - [ ] Error Lens — show configurable inline errors and warnings at the affected line. Link diagnostics to the Problems panel and remove stale messages after edits.
@@ -146,6 +148,7 @@ The named tools describe desired functionality. No third-party extension runtime
 | 2026-12-12 | Navigation 3/4 • On-demand clickable TODO and FIXME comments | [Marker tests and explorer](src/explorer.rs). Scans saved text with line-oriented heuristics. |
 | 2026-12-12 | Navigation 4/4 • Keyboard commands, go to line, save all, current-tab replace all and read-only Git actions | [Commands](docs/commands.png), [clickable TODO results](docs/tasks.png), 12 local tests. |
 | 2026-12-12 | Performance 1/1 • Draw visible explorer rows only. Verified auto-reveal in a 5,001-file folder. | [Benchmark](docs/verification.md#large-explorer-check) |
+| 2026-12-12 | Requested tools 2/7 • Workspace-relative path suggestions on typing a slash or Ctrl+Space. | [Completion tests](src/completion.rs), [screenshot](docs/path-completion.png). Verified click insertion and 13 local tests. |
 
 ## Maintenance rule
 

@@ -45,3 +45,5 @@ The previous [CI run](https://github.com/JaminRam/Spring_ide/actions/runs/490416
 Linux Xvfb 1180×760. Open examples/readings.py copied into a folder with 5,000 empty file-N.py siblings. Five warm launches detected the Run button in 238, 180, 135, 113, 104 ms before visible-row layout and 114, 123, 88, 85, 95 ms afterward. Median changed from 135 to 95 ms. The fifth process showed 96.4 and 77.8 MiB RSS respectively, with no measurable CPU ticks in either eight-second idle sample. Verified automatic scroll to the final file. These short samples are environment-specific.
 
 Also exercised folder expansion with arrow keys and created an empty subfolder using + Folder on the Linux desktop.
+
+The path-completion pass added a thirteenth test covering nested relative links, spaces, Unicode prefixes, directory separators and workspace boundaries. Verified insertion of ./readings.py by clicking its suggestion after typing a quoted ./r in a disposable file. This is path completion only. Language-server symbol completion remains planned.

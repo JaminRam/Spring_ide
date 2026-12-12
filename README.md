@@ -41,6 +41,7 @@ Open the project **folder** to see sibling directories. Click a folder to expand
 
 | Command | Action |
 |---|---|
+| Ctrl+Space | [Suggest relative paths](docs/path-completion.png) inside a quoted path or Markdown link. Typing ./ also triggers suggestions. Click to insert. |
 | Ctrl+P | Find a file by any part of its relative path |
 | Ctrl+Shift+F | Search saved workspace text and open a match at its line |
 | Ctrl+Shift+P | [Filter commands](docs/commands.png), type a line number, save all, toggle panels or show Git status, unstaged diff or recent log |

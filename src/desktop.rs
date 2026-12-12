@@ -62,6 +62,7 @@ struct Workspace {
     find: bool,
     query: String,
     replacement: String,
+    completions: Option<crate::completion::Suggestions>,
     palette: Option<String>,
     next: usize,
     focus_find: bool,
@@ -122,6 +123,7 @@ impl Workspace {
     fn activate(&mut self, i: usize) {
         self.active = i;
         self.jump = None;
+        self.completions = None;
         if let Some(doc) = self.tabs.get(i) {
             self.tree.reveal(&self.root, &doc.path);
         }
@@ -688,6 +690,30 @@ impl Workspace {
                 self.status = "No match".into()
             }
         }
+        let complete = ctx.memory(|m| m.has_focus(id))
+            && ctx.input_mut(|i| i.consume_key(Modifiers::CTRL, Key::Space));
+        if ctx.input(|i| i.key_pressed(Key::Escape)) || self.find || self.palette.is_some() {
+            self.completions = None
+        }
+        if let Some(suggestions) = self.completions.take() {
+            let mut picked = None;
+            ui.horizontal_wrapped(|ui| {
+                ui.colored_label(MUTED, "Paths");
+                for item in &suggestions.items {
+                    if ui.button(item).clicked() {
+                        picked = Some(item.clone());
+                    }
+                }
+            });
+            if let Some(item) = picked {
+                doc.text
+                    .replace_range(suggestions.start..suggestions.end, &item);
+                let index = doc.text[..suggestions.start + item.len()].chars().count();
+                selection = Some(CCursorRange::one(CCursor::new(index)));
+            } else {
+                self.completions = Some(suggestions)
+            }
+        }
         let ext = doc.path.extension().and_then(|e| e.to_str()).unwrap_or("");
         let mut layout = |ui: &Ui, text: &str, _: f32| {
             let job = if text.len() < 128 * 1024 {
@@ -757,6 +783,29 @@ impl Workspace {
                         out.response.request_focus();
                     }
                     if let Some(range) = out.cursor_range {
+                        if out.response.changed() || complete {
+                            let cursor = range.primary.ccursor.index;
+                            self.completions = crate::completion::paths(
+                                &self.root, &doc.path, &doc.text, cursor, complete,
+                            );
+                            ctx.request_repaint();
+                        } else if out.response.clicked()
+                            || selection.is_some()
+                            || ctx.input(|i| {
+                                [
+                                    Key::ArrowLeft,
+                                    Key::ArrowRight,
+                                    Key::ArrowDown,
+                                    Key::ArrowUp,
+                                    Key::Home,
+                                    Key::End,
+                                ]
+                                .iter()
+                                .any(|k| i.key_pressed(*k))
+                            })
+                        {
+                            self.completions = None;
+                        }
                         self.cursor = format!(
                             "Ln {}   Col {}",
                             range.primary.rcursor.row + 1,

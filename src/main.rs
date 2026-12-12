@@ -1,3 +1,4 @@
+mod completion;
 mod desktop;
 mod document;
 mod explorer;
