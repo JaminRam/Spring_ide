@@ -145,6 +145,7 @@ The named tools describe desired functionality. No third-party extension runtime
 | 2026-12-12 | Navigation 2/4 • Tree, breadcrumbs and project search. Seven requested tools added to K and L. | [Explorer](src/explorer.rs), [screenshot](docs/navigation.png), 11 tests passed. |
 | 2026-12-12 | Navigation 3/4 • On-demand clickable TODO and FIXME comments | [Marker tests and explorer](src/explorer.rs). Scans saved text with line-oriented heuristics. |
 | 2026-12-12 | Navigation 4/4 • Keyboard commands, go to line, save all, current-tab replace all and read-only Git actions | [Commands](docs/commands.png), [clickable TODO results](docs/tasks.png), 12 local tests. |
+| 2026-12-12 | Performance 1/1 • Draw visible explorer rows only. Verified auto-reveal in a 5,001-file folder. | [Benchmark](docs/verification.md#large-explorer-check) |
 
 ## Maintenance rule
 

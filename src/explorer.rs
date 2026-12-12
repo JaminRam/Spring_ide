@@ -642,134 +642,137 @@ impl Tree {
         let mut create = None;
         let width = ui.available_width();
         ui.spacing_mut().item_spacing.y = 0.;
-        ScrollArea::both()
+        // Only lay out visible labels, even when a directory has thousands of entries.
+        // Reveal must set the offset before show_rows chooses the visible range.
+        let mut area = ScrollArea::both()
             .id_salt("folders")
-            .auto_shrink([false, false])
-            .show(ui, |ui| {
-                for row in &self.rows {
-                    let folder = row.kind == Kind::Folder;
-                    let is_active = active == Some(row.path.as_path()) && !folder;
-                    let selected = self.selected == row.path && row.kind != Kind::Note;
-                    let indent = 16. * row.depth as f32;
-                    let font = FontId::proportional(if row.depth == 0 { 15. } else { 14. });
-                    let color = if row.kind == Kind::Note {
-                        MUTED
-                    } else if is_active {
+            .auto_shrink([false, false]);
+        if std::mem::take(&mut self.scroll) {
+            if let Some(i) = self.rows.iter().position(|r| r.path == self.selected) {
+                area = area.vertical_scroll_offset(
+                    ((i as f32 + 0.5) * 26. - ui.available_height() / 2.).max(0.),
+                );
+            }
+        }
+        area.show_rows(ui, 26., self.rows.len(), |ui, range| {
+            for row in &self.rows[range] {
+                let folder = row.kind == Kind::Folder;
+                let is_active = active == Some(row.path.as_path()) && !folder;
+                let selected = self.selected == row.path && row.kind != Kind::Note;
+                let indent = 16. * row.depth as f32;
+                let font = FontId::proportional(if row.depth == 0 { 15. } else { 14. });
+                let color = if row.kind == Kind::Note {
+                    MUTED
+                } else if is_active {
+                    MINT
+                } else {
+                    Color32::from_rgb(211, 219, 230)
+                };
+                let label = ui.painter().layout_no_wrap(row.name.clone(), font, color);
+                let (rect, r) = ui.allocate_exact_size(
+                    vec2(width.max(indent + 56. + label.size().x), 26.),
+                    Sense::click(),
+                );
+                if !ui.is_rect_visible(rect) {
+                    continue;
+                }
+                let p = ui.painter();
+                if is_active || selected || r.hovered() {
+                    p.rect_filled(
+                        rect,
+                        4.,
+                        if is_active {
+                            Color32::from_rgb(30, 66, 60)
+                        } else {
+                            Color32::from_rgb(39, 48, 59)
+                        },
+                    );
+                }
+                let y = rect.center().y;
+                let x = rect.left() + indent + 9.;
+                for i in 0..row.depth {
+                    let guide = rect.left() + 9. + i as f32 * 16.;
+                    p.vline(
+                        guide,
+                        rect.y_range(),
+                        Stroke::new(1., Color32::from_rgb(48, 58, 69)),
+                    );
+                }
+                if folder {
+                    let open = self.expanded.contains(&row.path);
+                    let points = if open {
+                        vec![pos2(x - 4., y - 2.), pos2(x + 4., y - 2.), pos2(x, y + 3.)]
+                    } else {
+                        vec![pos2(x - 2., y - 4.), pos2(x - 2., y + 4.), pos2(x + 3., y)]
+                    };
+                    p.add(Shape::convex_polygon(points, MUTED, Stroke::NONE));
+                    let tint = if open {
                         MINT
                     } else {
-                        Color32::from_rgb(211, 219, 230)
+                        Color32::from_rgb(126, 158, 185)
                     };
-                    let label = ui.painter().layout_no_wrap(row.name.clone(), font, color);
-                    let (rect, r) = ui.allocate_exact_size(
-                        vec2(width.max(indent + 56. + label.size().x), 26.),
-                        Sense::click(),
+                    p.rect_filled(
+                        Rect::from_min_size(pos2(x + 10., y - 6.), vec2(7., 5.)),
+                        1.,
+                        tint,
                     );
-                    if selected && self.scroll {
-                        r.scroll_to_me(Some(Align::Center));
-                        self.scroll = false
-                    }
-                    if !ui.is_rect_visible(rect) {
-                        continue;
-                    }
-                    let p = ui.painter();
-                    if is_active || selected || r.hovered() {
-                        p.rect_filled(
-                            rect,
-                            4.,
-                            if is_active {
-                                Color32::from_rgb(30, 66, 60)
-                            } else {
-                                Color32::from_rgb(39, 48, 59)
-                            },
-                        );
-                    }
-                    let y = rect.center().y;
-                    let x = rect.left() + indent + 9.;
-                    for i in 0..row.depth {
-                        let guide = rect.left() + 9. + i as f32 * 16.;
-                        p.vline(
-                            guide,
-                            rect.y_range(),
-                            Stroke::new(1., Color32::from_rgb(48, 58, 69)),
-                        );
-                    }
+                    p.rect_filled(
+                        Rect::from_min_size(pos2(x + 10., y - 4.), vec2(15., 10.)),
+                        2.,
+                        tint,
+                    );
+                } else if row.kind == Kind::File {
+                    let (tag, tint) = match row.path.extension().and_then(|s| s.to_str()) {
+                        Some("py") => ("Py", Color32::from_rgb(127, 193, 255)),
+                        Some("sql") => ("DB", Color32::from_rgb(193, 157, 252)),
+                        Some("cpp" | "h" | "ino" | "c") => ("C+", MINT),
+                        Some("rs") => ("Rs", Color32::from_rgb(245, 176, 123)),
+                        Some("toml" | "json" | "ini") => ("{}", Color32::from_rgb(229, 199, 134)),
+                        _ => ("≡", MUTED),
+                    };
+                    p.text(
+                        pos2(x + 17., y),
+                        Align2::CENTER_CENTER,
+                        tag,
+                        FontId::monospace(12.),
+                        tint,
+                    );
+                }
+                p.galley(pos2(x + 33., y - label.size().y / 2.), label, color);
+                if row.kind == Kind::Note {
+                    continue;
+                }
+                let r = r
+                    .on_hover_cursor(CursorIcon::PointingHand)
+                    .on_hover_text(row.path.display().to_string());
+                if r.clicked() {
+                    ui.memory_mut(|m| m.request_focus(focus));
+                    action = Some((row.path.clone(), folder))
+                }
+                r.context_menu(|ui| {
                     if folder {
-                        let open = self.expanded.contains(&row.path);
-                        let points = if open {
-                            vec![pos2(x - 4., y - 2.), pos2(x + 4., y - 2.), pos2(x, y + 3.)]
-                        } else {
-                            vec![pos2(x - 2., y - 4.), pos2(x - 2., y + 4.), pos2(x + 3., y)]
-                        };
-                        p.add(Shape::convex_polygon(points, MUTED, Stroke::NONE));
-                        let tint = if open {
-                            MINT
-                        } else {
-                            Color32::from_rgb(126, 158, 185)
-                        };
-                        p.rect_filled(
-                            Rect::from_min_size(pos2(x + 10., y - 6.), vec2(7., 5.)),
-                            1.,
-                            tint,
-                        );
-                        p.rect_filled(
-                            Rect::from_min_size(pos2(x + 10., y - 4.), vec2(15., 10.)),
-                            2.,
-                            tint,
-                        );
-                    } else if row.kind == Kind::File {
-                        let (tag, tint) = match row.path.extension().and_then(|s| s.to_str()) {
-                            Some("py") => ("Py", Color32::from_rgb(127, 193, 255)),
-                            Some("sql") => ("DB", Color32::from_rgb(193, 157, 252)),
-                            Some("cpp" | "h" | "ino" | "c") => ("C+", MINT),
-                            Some("rs") => ("Rs", Color32::from_rgb(245, 176, 123)),
-                            Some("toml" | "json" | "ini") => {
-                                ("{}", Color32::from_rgb(229, 199, 134))
-                            }
-                            _ => ("≡", MUTED),
-                        };
-                        p.text(
-                            pos2(x + 17., y),
-                            Align2::CENTER_CENTER,
-                            tag,
-                            FontId::monospace(12.),
-                            tint,
-                        );
-                    }
-                    p.galley(pos2(x + 33., y - label.size().y / 2.), label, color);
-                    if row.kind == Kind::Note {
-                        continue;
-                    }
-                    let r = r
-                        .on_hover_cursor(CursorIcon::PointingHand)
-                        .on_hover_text(row.path.display().to_string());
-                    if r.clicked() {
-                        ui.memory_mut(|m| m.request_focus(focus));
-                        action = Some((row.path.clone(), folder))
-                    }
-                    r.context_menu(|ui| {
-                        if folder {
-                            for (label, dir) in [("New file", false), ("New folder", true)] {
-                                if ui.button(label).clicked() {
-                                    create = Some((row.path.clone(), dir));
-                                    ui.close_menu()
-                                }
-                            }
-                        } else if ui.button("Open").clicked() {
-                            action = Some((row.path.clone(), false));
-                            ui.close_menu()
-                        }
-                        for (label, path) in [
-                            ("Copy relative path", row.path.strip_prefix(root).unwrap()),
-                            ("Copy absolute path", row.path.as_path()),
-                        ] {
+                        for (label, dir) in [("New file", false), ("New folder", true)] {
                             if ui.button(label).clicked() {
-                                ui.ctx().copy_text(path.display().to_string());
+                                create = Some((row.path.clone(), dir));
                                 ui.close_menu()
                             }
                         }
-                    });
-                }
-            });
+                    } else if ui.button("Open").clicked() {
+                        action = Some((row.path.clone(), false));
+                        ui.close_menu()
+                    }
+                    for (label, path) in [
+                        ("Copy relative path", row.path.strip_prefix(root).unwrap()),
+                        ("Copy absolute path", row.path.as_path()),
+                    ] {
+                        if ui.button(label).clicked() {
+                            ui.ctx().copy_text(path.display().to_string());
+                            ui.close_menu()
+                        }
+                    }
+                });
+            }
+        });
         if let Some((parent, folder)) = create {
             self.begin_create(parent, folder)
         }
