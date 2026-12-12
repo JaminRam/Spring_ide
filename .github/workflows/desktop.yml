@@ -1,0 +1,53 @@
+name: Desktop builds
+
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Replace stale builds on the same branch, without affecting other branches.
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  desktop:
+    name: ${{ matrix.package }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-22.04
+            package: linux-x64
+          - runner: windows-latest
+            package: windows-x64
+          - runner: macos-15
+            package: macos-arm64
+          - runner: macos-15-intel
+            package: macos-x64
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Select Rust toolchain
+        run: rustup toolchain install 1.88.0 --profile minimal
+      - name: Test and compile release
+        run: cargo +1.88.0 test --release --locked
+      - name: Build desktop executable
+        run: cargo +1.88.0 build --release --locked
+      - name: Check executable and prepare download
+        run: python scripts/package.py ${{ matrix.package }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Spring-IDE-${{ matrix.package }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 7

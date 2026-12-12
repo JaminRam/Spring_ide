@@ -4,7 +4,9 @@ Updated 2026-12-12 · Implementation · Spring IDE (formerly Sprig)
 
 ## Resume here
 
-The user authorized implementation and GitHub pushes. Work on **feature/desktop-mvp**. Keep direction D (hybrid) and load external tools on demand. The table below measures this first usable slice only. The longer-term scope follows.
+The user authorized implementation and GitHub pushes. Desktop base **feature/desktop-mvp**. Packaging work **feature/cross-platform-builds**. Keep direction D (hybrid) and load external tools on demand. The table below measures this first usable slice only. The longer-term scope follows.
+
+**Cross-platform builds • 2/3 steps** — [workflow](.github/workflows/desktop.yml) written, [Linux packaging smoke check](scripts/package.py) passed, hosted results pending. See [download steps](README.md#github-actions-downloads).
 
 **First usable build • 6/6 steps complete (100%)**
 
@@ -117,6 +119,7 @@ The larger checklists below remain open until all parts of each item are verifie
 | 2026-12-12 | 4/6 • Linux release opened in Xvfb. Edited a copy of readings.py, saved with Ctrl+S, ran F5 and switched to report.sql. SQLite returned four rows. | [Desktop](src/desktop.rs), [highlighting](src/syntax.rs), [jobs](src/job.rs) |
 | 2026-12-12 | 5/6 • Eight tests, lint, release, two GUI runs, PostgreSQL 17 and Uno compilation passed. RAM goal remains open. Hardware untested. | [Test record](docs/verification.md), [CLI tests](tests/cli.rs) |
 | 2026-12-12 | 6/6 • Linux archive prepared. User prioritizes speed and low overhead over a fixed RAM limit. Median visible startup 100 ms warm, 77 MiB RSS. | [Setup and shortcuts](README.md), [measurements](docs/verification.md) |
+| 2026-12-12 | Packaging 2/3 • Standard hosted runners, seven-day artifacts | Eight tests and Linux package passed. Use report.sql for SQLite. mean.sql uses PostgreSQL syntax. |
 
 ## Maintenance rule
 

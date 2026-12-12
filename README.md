@@ -94,3 +94,13 @@ On Windows use `.venv/Scripts/python.exe` or omit python for automatic discovery
 See [verification and limitations](docs/verification.md) for test commands and measurements. [ROADMAP.md](ROADMAP.md) tracks the first build separately from future features including language servers, debugging, integrated terminal, SQL grids, serial tools and CLI-managed secrets. Update it with every milestone. Use a feature branch for substantial changes.
 
 [MIT license](LICENSE)
+
+### GitHub Actions downloads
+
+On branches containing [desktop.yml](.github/workflows/desktop.yml), pushing a commit starts **Desktop builds**. Open [Actions](https://github.com/JaminRam/Spring_ide/actions), choose your branch's run and scroll to **Artifacts**. Sign in to GitHub to download a successful job's ZIP within seven days. Manual dispatch appears once the workflow is on the default branch.
+
+- **windows-x64** — extract the ZIP, then launch spring-ide.exe.
+- **linux-x64** — extract the ZIP and inner tar.gz into a new folder, then run ./spring-ide .
+- **macos-arm64** (Apple Silicon) or **macos-x64** (Intel) — extract both layers and open Spring IDE.app.
+
+These are test packages. Windows builds are unsigned and macOS builds use a local ad-hoc signature without Apple notarization. OS security controls may block them. The jobs run automated tests and command-line smoke checks. Interactive desktop testing remains separate.
