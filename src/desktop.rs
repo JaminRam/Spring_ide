@@ -11,7 +11,6 @@ use eframe::egui::{
     *,
 };
 use std::{
-    collections::HashMap,
     fs,
     path::{Path, PathBuf},
     time::Duration,
@@ -52,7 +51,8 @@ struct Workspace {
     active: usize,
     explorer: bool,
     drawer: bool,
-    tree: HashMap<PathBuf, Vec<(PathBuf, bool)>>,
+    tree: crate::explorer::Tree,
+    jump: Option<usize>,
     output: String,
     status: String,
     cursor: String,
@@ -119,6 +119,10 @@ impl Workspace {
     }
     fn activate(&mut self, i: usize) {
         self.active = i;
+        self.jump = None;
+        if let Some(doc) = self.tabs.get(i) {
+            self.tree.reveal(&self.root, &doc.path);
+        }
         self.next = 0;
         self.focus_editor = true;
         self.cursor.clear();
@@ -152,7 +156,7 @@ impl Workspace {
                 if let Err(e) = fs::File::create_new(&path) {
                     return self.error(e);
                 }
-                self.tree.clear();
+                self.tree.refresh();
             }
             self.open(path);
         }
@@ -204,7 +208,7 @@ impl Workspace {
                     .set_directory(&self.root)
                     .pick_folder()
                 {
-                    *self = Self::new(ctx, path);
+                    *self = Self::new(ctx, path.canonicalize().unwrap_or(path));
                 }
             }
             Action::Run => {
@@ -234,6 +238,14 @@ impl Workspace {
 
     fn toolbar(&mut self, ctx: &Context) {
         let enabled = self.pending.is_none();
+        if enabled {
+            let text =
+                ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND | Modifiers::SHIFT, Key::F));
+            if text || ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::P)) {
+                self.explorer = true;
+                self.tree.focus_search(text);
+            }
+        }
         let key = |k| enabled && ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND, k));
         TopBottomPanel::top("tools")
             .exact_height(45.)
@@ -299,65 +311,6 @@ impl Workspace {
             });
     }
 
-    fn directory(&mut self, ui: &mut Ui, dir: &Path, depth: usize) {
-        if depth > 30 {
-            return;
-        }
-        let entries = self
-            .tree
-            .entry(dir.to_owned())
-            .or_insert_with(|| {
-                let mut list = Vec::new();
-                if let Ok(files) = fs::read_dir(dir) {
-                    for file in files.flatten() {
-                        if matches!(
-                            file.file_name().to_str(),
-                            Some(
-                                ".git"
-                                    | "target"
-                                    | ".pio"
-                                    | ".venv"
-                                    | "__pycache__"
-                                    | "node_modules"
-                            )
-                        ) {
-                            continue;
-                        }
-                        if let Ok(kind) = file.file_type() {
-                            if !kind.is_symlink() {
-                                list.push((file.path(), kind.is_dir()))
-                            }
-                        }
-                    }
-                }
-                list.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
-                list
-            })
-            .clone();
-        for (path, folder) in entries {
-            let name = path.file_name().unwrap().to_string_lossy();
-            if folder {
-                CollapsingHeader::new(RichText::new(name.as_ref()).strong())
-                    .id_salt(&path)
-                    .show(ui, |ui| self.directory(ui, &path, depth + 1));
-            } else {
-                let selected = self.tabs.get(self.active).is_some_and(|d| d.path == path);
-                let color = match path.extension().and_then(|s| s.to_str()) {
-                    Some("py") => Color32::from_rgb(137, 196, 247),
-                    Some("sql") => Color32::from_rgb(198, 168, 255),
-                    Some("c" | "cpp" | "ino" | "h") => MINT,
-                    _ => Color32::LIGHT_GRAY,
-                };
-                if ui
-                    .selectable_label(selected, RichText::new(format!("    {name}")).color(color))
-                    .clicked()
-                {
-                    self.open(path)
-                }
-            }
-        }
-    }
-
     fn panels(&mut self, ctx: &Context) {
         TopBottomPanel::bottom("status")
             .exact_height(29.)
@@ -392,21 +345,16 @@ impl Workspace {
             });
         if self.explorer {
             SidePanel::left("explorer")
-                .default_width(220.)
-                .width_range(140.0..=400.0)
+                .default_width(275.)
+                .width_range(245.0..=540.0)
                 .show(ctx, |ui| {
-                    ui.add_space(9.);
-                    ui.horizontal(|ui| {
-                        ui.label(RichText::new("EXPLORER").size(12.).strong().color(MUTED));
-                        if ui.small_button("Refresh").clicked() {
-                            self.tree.clear()
+                    let active = self.tabs.get(self.active).map(|d| d.path.as_path());
+                    if let Some((path, line)) = self.tree.show(ui, &self.root, active) {
+                        self.open(path.clone());
+                        if self.tabs.get(self.active).is_some_and(|d| d.path == path) {
+                            self.jump = line
                         }
-                    });
-                    ui.add_space(7.);
-                    ui.strong(self.root.file_name().unwrap_or_default().to_string_lossy())
-                        .on_hover_text(self.root.display().to_string());
-                    ui.separator();
-                    ScrollArea::both().show(ui, |ui| self.directory(ui, &self.root.clone(), 0));
+                    }
                 });
         }
         if self.drawer {
@@ -489,17 +437,42 @@ impl Workspace {
         }
         ui.separator();
         let doc = &mut self.tabs[self.active];
-        ui.label(
-            RichText::new(
-                doc.path
-                    .strip_prefix(&self.root)
-                    .unwrap_or(&doc.path)
-                    .display()
-                    .to_string(),
-            )
-            .size(12.)
-            .color(MUTED),
-        );
+        ui.horizontal_wrapped(|ui| {
+            for part in doc
+                .path
+                .ancestors()
+                .take_while(|p| p.starts_with(&self.root))
+                .collect::<Vec<_>>()
+                .into_iter()
+                .rev()
+            {
+                if part != self.root {
+                    ui.colored_label(MUTED, "›");
+                }
+                let name = part
+                    .file_name()
+                    .unwrap_or(part.as_os_str())
+                    .to_string_lossy();
+                if ui
+                    .add(
+                        Button::new(RichText::new(name).size(13.).color(if part == doc.path {
+                            MINT
+                        } else {
+                            MUTED
+                        }))
+                        .frame(false),
+                    )
+                    .on_hover_text("Reveal in explorer")
+                    .clicked()
+                {
+                    self.explorer = true;
+                    self.tree.reveal(&self.root, part);
+                }
+            }
+            if !doc.path.starts_with(&self.root) {
+                ui.colored_label(MUTED, doc.path.display().to_string());
+            }
+        });
         let mut search = false;
         if self.find {
             ui.horizontal(|ui| {
@@ -520,7 +493,23 @@ impl Workspace {
             });
         }
         let id = Id::new(("editor", &doc.path, self.revision));
-        let mut selection = None;
+        let mut selection = self.jump.take().map(|line| {
+            let start = doc
+                .text
+                .split_inclusive('\n')
+                .take(line.saturating_sub(1))
+                .map(str::len)
+                .sum::<usize>();
+            let index = doc.text[..start].chars().count();
+            let end = index
+                + doc.text[start..]
+                    .lines()
+                    .next()
+                    .unwrap_or("")
+                    .chars()
+                    .count();
+            CCursorRange::two(CCursor::new(index), CCursor::new(end))
+        });
         if search && !self.query.is_empty() {
             let start = doc
                 .text

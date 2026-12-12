@@ -4,9 +4,11 @@ Updated 2026-12-12 · Implementation · Spring IDE (formerly Sprig)
 
 ## Resume here
 
-The user authorized implementation and GitHub pushes. Desktop base **feature/desktop-mvp**. Packaging work **feature/cross-platform-builds**. Keep direction D (hybrid) and load external tools on demand. The table below measures this first usable slice only. The longer-term scope follows.
+The user authorized implementation and GitHub pushes. Desktop base **feature/desktop-mvp**. Packaging work **feature/cross-platform-builds**. Continue on **feature/workspace-navigation**, which includes both. Keep direction D (hybrid) and load external tools on demand. The table below measures this first usable slice only. The longer-term scope follows.
 
-**Cross-platform builds • 2/3 steps** — [workflow](.github/workflows/desktop.yml) written, [Linux packaging smoke check](scripts/package.py) passed, hosted results pending. See [download steps](README.md#github-actions-downloads).
+**Cross-platform builds • 3/3 steps** — [workflow](.github/workflows/desktop.yml) written, [Linux packaging smoke check](scripts/package.py) passed, [all four hosted targets passed on the base build](https://github.com/JaminRam/Spring_ide/actions/runs/49041686793). See [download steps](README.md#github-actions-downloads).
+
+**Workspace navigation • 2/4 steps** — tree and recursive search verified. Next add a TODO list and keyboard commands. [Code](src/explorer.rs) · [Desktop check](docs/navigation.png)
 
 **First usable build • 6/6 steps complete (100%)**
 
@@ -37,6 +39,8 @@ Columns are dependency stages with no duration estimates. ■ means planned work
 | H · Extensions and agents | | | | | ■ | ■ | | C, D |
 | I · End-to-end tests and packaging | | | | | ◐ | ■ | | C–H |
 | J · Additional providers and targets | | | | | | | ■ | I |
+| K · Navigation and code quality | | | ◐ | ■ | ■ | | | C |
+| L · REST client | | | | | ■ | | | C, D |
 
 ## Scope and verification
 
@@ -103,6 +107,23 @@ The larger checklists below remain open until all parts of each item are verifie
 - [ ] Embedded Rust and probe-rs, additional compatible boards, MySQL/MariaDB then SQL Server and DuckDB. Test each integration independently.
 - [ ] Optional external providers including HashiCorp Vault, Azure Key Vault, AWS Secrets Manager, Google Secret Manager and 1Password. Apply D to every provider.
 
+### K · Navigation and code quality
+
+- [x] Expand nested folders, show connector lines and distinguish files from folders. Reveal active files, copy paths, create folders/files and navigate breadcrumbs. Verified 35 nested directories in [tree tests](src/explorer.rs).
+- [x] Search paths and file contents recursively on demand. Jump to matching lines. Limit background work and skip generated folders by default.
+- [ ] Todo Tree — collect TODO and FIXME comments across nested folders in a clickable list. Open the exact line and refresh after edits.
+- [ ] Path IntelliSense — complete relative import and link paths from the current file. Test nested directories, spaces and platform separators.
+- [ ] Prettier — optional per-project format on save for supported languages. Preserve edits and report formatter failures. Use language-specific formatters for Python, SQL and C/C++.
+- [ ] ESLint — on-demand JavaScript and TypeScript diagnostics using trusted local configuration. Unload when unused.
+- [ ] Error Lens — show configurable inline errors and warnings at the affected line. Link diagnostics to the Problems panel and remove stale messages after edits.
+- [ ] Code Spell Checker — optional offline checks for comments, strings and identifier segments. Support project dictionaries and ignored words.
+
+### L · REST client
+
+- [ ] Thunder Client / REST Client-style request editor with method, URL, headers, query parameters and body, plus status, timing and formatted response. Test against a local fixture, including failures and cancellation. Require explicit Send. Use secret references and exclude credentials from logs, history and shared files.
+
+The named tools describe desired functionality. No third-party extension runtime is required. Keep integrations optional and idle until requested.
+
 ## Change log
 
 | Date | Decision or event | Impact |
@@ -120,6 +141,8 @@ The larger checklists below remain open until all parts of each item are verifie
 | 2026-12-12 | 5/6 • Eight tests, lint, release, two GUI runs, PostgreSQL 17 and Uno compilation passed. RAM goal remains open. Hardware untested. | [Test record](docs/verification.md), [CLI tests](tests/cli.rs) |
 | 2026-12-12 | 6/6 • Linux archive prepared. User prioritizes speed and low overhead over a fixed RAM limit. Median visible startup 100 ms warm, 77 MiB RSS. | [Setup and shortcuts](README.md), [measurements](docs/verification.md) |
 | 2026-12-12 | Packaging 2/3 • Standard hosted runners, seven-day artifacts | Eight tests and Linux package passed. Use report.sql for SQLite. mean.sql uses PostgreSQL syntax. |
+| 2026-12-12 | Packaging 3/3 • Windows, Linux and both Mac builds passed | [Hosted run](https://github.com/JaminRam/Spring_ide/actions/runs/49041686793). UI checks remain platform-specific. |
+| 2026-12-12 | Navigation 2/4 • Tree, breadcrumbs and project search. Seven requested tools added to K and L. | [Explorer](src/explorer.rs), [screenshot](docs/navigation.png), 11 tests passed. |
 
 ## Maintenance rule
 

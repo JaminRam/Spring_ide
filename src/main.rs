@@ -1,5 +1,6 @@
 mod desktop;
 mod document;
+mod explorer;
 mod job;
 mod syntax;
 mod tasks;
