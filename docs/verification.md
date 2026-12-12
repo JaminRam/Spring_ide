@@ -27,3 +27,9 @@ All passed locally. Six unit tests cover saves, input size and binary checks, Un
 The stripped release executable measured 10,770,640 bytes (10.27 MiB). The final Linux process showed 79,024 KiB RSS after running both examples under a virtual display. That is above the 50 MB idle goal in this configuration. It includes graphics overhead and is not a controlled idle benchmark. Record hardware-accelerated results, cold starts, latency and process-tree memory before claiming performance targets.
 
 No board was connected. Upload, serial communication, native file dialogs on a full desktop, Windows and macOS remain unverified locally. Do not interpret this as a security audit. No agent or secrets integration is enabled.
+
+## Responsiveness baseline
+
+The priority is a responsive editor with low idle overhead. Treat 50 MB as a stretch goal. Under Linux Xvfb at 1180×760, five consecutive launches of the release executable with examples/readings.py took **179, 100, 92, 89 and 145 ms** from process creation to detection of the mint Run button in the X11 framebuffer. Median **100 ms**, warm filesystem caches, polling every 4 ms. This measures visible UI, not typing latency or cold startup.
+
+After two seconds settling on the fifth launch, /proc/PID/stat showed no measurable increase in user plus system CPU ticks over 15 seconds. Resident memory was **77.0 MiB** from /proc/PID/statm. This excludes the virtual display server. Repeat on target hardware with focus, active typing and a larger project before comparing toolkits.

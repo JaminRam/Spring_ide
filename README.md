@@ -1,5 +1,96 @@
 # Spring IDE
 
-A lightweight, open-source desktop IDE for Python, SQL and embedded development.
+A compact native Rust editor and command-line runner for Python, PostgreSQL, SQLite and microcontrollers. The first build uses egui and OpenGL. External tools start when you run a task. There is no bundled browser, cloud account or telemetry.
 
-Initial development is on [feature/desktop-mvp](https://github.com/JaminRam/Spring_ide/tree/feature/desktop-mvp). See the [project tracker](https://github.com/JaminRam/Spring_ide/blob/feature/desktop-mvp/ROADMAP.md) for progress.
+![Spring IDE running the sample Python project](docs/python.png)
+
+## Start here
+
+If you already have the Linux x86_64 archive, extract it in a writable location and run `./spring-ide examples/readings.py` from inside the extracted folder. The binary was built on Debian 13. For other environments build from source below.
+
+Install [Rust](https://rustup.rs/) 1.88 or newer with the platform C compiler and linker. SQLite is compiled in. Linux desktops need OpenGL, X11 or Wayland, and a desktop portal or Zenity for file dialogs. On Windows use the MSVC toolchain with Visual Studio C++ Build Tools. On macOS install the Xcode command line tools.
+
+```sh
+git clone --branch feature/desktop-mvp https://github.com/JaminRam/Spring_ide.git
+cd Spring_ide
+cargo run --locked --release -- examples/readings.py
+```
+
+Press **F5** with Python 3 installed. The average should be **21.85 °C**. Select **report.sql** in the explorer and press **Run** for four sorted rows in a local SQLite database. [View SQL screenshot](docs/sqlite.png).
+
+For subsequent launches, run the executable in `target/release` or install with `cargo install --locked --path .`. The commands below assume it is on PATH. Launch `spring-ide .` in a project or pass a file to open its parent as the workspace. With no arguments it opens the current folder.
+
+## Desktop controls
+
+| Action | Shortcut or control |
+|---|---|
+| Pick workspace, refresh tree | Folder…, Refresh |
+| Create named file, open, save, close tab | Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+W |
+| Find literal text | Ctrl+F, then Enter or Next |
+| Undo, redo | Ctrl+Z, Ctrl+Shift+Z |
+| Toggle explorer or output | Ctrl+B, Ctrl+J |
+| Save and run the active file | F5 or Run. Choose the target beside Run first. |
+| Stop running command | Stop |
+| Override Python for the session | Python · Auto in the status bar, then choose an executable |
+
+Use Command on macOS in place of Ctrl. Drag the explorer or output divider to resize. Tabs with a dot have unsaved changes. The editor accepts UTF-8 text up to 2 MiB, uses lightweight syntax coloring below 128 KiB and checks for external changes before writing. Copy your edits elsewhere before closing a conflicted tab. New creates a file immediately and refuses to overwrite an existing one. Refresh the explorer after external file changes. Build, cache and virtual environment folders are hidden.
+
+## Runners
+
+Only run **trusted projects**. Programs, project configuration, PlatformIO hooks and psql scripts run with your account permissions. The desktop saves the current file first. Save other edited tabs before building a multi-file project. The output panel has bounded scrollback and no interactive stdin. Use the CLI for interactive programs. Stopping a command does not undo writes or guarantee termination of detached children.
+
+```sh
+spring-ide run examples/readings.py
+spring-ide run examples/report.sql
+spring-ide sqlite examples/mean.sql scratch.sqlite3
+spring-ide postgres examples/mean.sql
+spring-ide run examples/blink/src/main.cpp
+spring-ide micro examples/board.py
+```
+
+**Python.** Choose a session interpreter, set a project interpreter, or let Spring look for a project .venv, active Conda environment, then python3 (python on Windows). Use that same interpreter with `-m pip` to install dependencies. For Conda, launch Spring from an activated environment or select its Python executable.
+
+**SQLite.** SQL defaults to SQLite. By default the workspace gets a spring.sqlite3 file. Statements execute in order. Use explicit BEGIN and COMMIT for atomic changes. Otherwise earlier changes can persist after an error.
+
+**PostgreSQL.** Install psql and configure a [libpq service](https://www.postgresql.org/docs/current/libpq-pgservice.html) outside the repository. For example, on Linux or macOS put the following in ~/.pg_service.conf and use peer authentication or a [password file](https://www.postgresql.org/docs/current/libpq-pgpass.html). Use a restricted development account.
+
+```ini
+[development]
+host=localhost
+dbname=engineering
+user=developer
+```
+
+Set postgres_service in project settings, open mean.sql, choose PostgreSQL and click Run. The runner uses psql with no startup script or password prompt and stops on the first error. Only execute scripts you have reviewed. PostgreSQL scripts can include psql shell commands. The IDE has no built-in secret broker, production guard or agent sandbox yet.
+
+**Microcontrollers.** Install PlatformIO and/or mpremote into the selected Python environment with `python -m pip install platformio mpremote`. Open a folder containing platformio.ini or a parent of that project. Select a C, C++, header or .ino file. Build compiles the nearest enclosing PlatformIO project. The first build may download toolchains. The example targets an Arduino Uno. Verify the board and port before explicitly selecting Upload or using `spring-ide upload examples/blink/src/main.cpp`, which writes firmware. For MicroPython, connect a compatible board and select MicroPython on a Python file. The sample prints board information. Desktop device actions ask for confirmation. CLI commands execute immediately.
+
+## Configuration
+
+No config is required for Python, SQLite or the bundled PlatformIO example. Place **one** optional file in the workspace root (CLI working directory). Omit unused fields. Relative paths resolve from this root. Keep credentials out of both formats.
+
+**spring.json** (preferred)
+
+```json
+{
+  "postgres_service": "development",
+  "sqlite": "spring.sqlite3",
+  "python": ".venv/bin/python"
+}
+```
+
+**spring.toml**
+
+```toml
+postgres_service = "development"
+sqlite = "spring.sqlite3"
+python = ".venv/bin/python"
+```
+
+On Windows use `.venv/Scripts/python.exe` or omit python for automatic discovery. Both config files together or unknown settings produce an error when running a task.
+
+## Development
+
+See [verification and limitations](docs/verification.md) for test commands and measurements. [ROADMAP.md](ROADMAP.md) tracks the first build separately from future features including language servers, debugging, integrated terminal, SQL grids, serial tools and CLI-managed secrets. Update it with every milestone. Use a feature branch for substantial changes.
+
+[MIT license](LICENSE)

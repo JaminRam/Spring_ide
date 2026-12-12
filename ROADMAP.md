@@ -6,7 +6,7 @@ Updated 2026-12-12 · Implementation · Spring IDE (formerly Sprig)
 
 The user authorized implementation and GitHub pushes. Work on **feature/desktop-mvp**. Keep direction D (hybrid) and load external tools on demand. The table below measures this first usable slice only. The longer-term scope follows.
 
-**First usable build • 5/6 steps complete (83%)**
+**First usable build • 6/6 steps complete (100%)**
 
 | Step | State | Reference |
 |---|---|---|
@@ -15,9 +15,9 @@ The user authorized implementation and GitHub pushes. Work on **feature/desktop-
 | 3. File and editing model | Done | [Document model and tests](src/document.rs) |
 | 4. Desktop integration | Done | [Desktop](src/desktop.rs), [highlighting](src/syntax.rs), [jobs](src/job.rs) |
 | 5. Verification | Done | [Test record](docs/verification.md), [CLI tests](tests/cli.rs) |
-| 6. Usage and handoff | Pending | |
+| 6. Usage and handoff | Done | [Setup and shortcuts](README.md), [measurements](docs/verification.md) |
 
-Next — complete the setup guide and handoff. No agent sandbox or secret broker exists. Never connect agents to this developer-run prototype.
+Next — profile real typing and larger projects, test Windows and macOS, then add project-aware language services on demand. No agent sandbox or secret broker exists. Never connect agents to this developer-run prototype.
 
 ## Gantt-style plan
 
@@ -38,6 +38,15 @@ Columns are dependency stages with no duration estimates. ■ means planned work
 
 ## Scope and verification
 
+### First-build subset verified on Linux
+
+- [x] Open, edit, save, switch tabs and run Python in the native desktop.
+- [x] Run a SQLite batch and a PostgreSQL query via a local libpq service.
+- [x] Compile the bundled Arduino Uno project with PlatformIO.
+- [x] Measure warm launch and idle resources. See [verification](docs/verification.md).
+
+The larger checklists below remain open until all parts of each item are verified.
+
 ### A · Workspaces
 
 - [ ] Default to a compact editor with hideable activity bar, file tree, tabs, breadcrumbs, Run menu, command palette, bottom tool drawer and status bar. Optional agent panel on the right. Resize, collapse and navigate panels by keyboard.
@@ -47,7 +56,7 @@ Columns are dependency stages with no duration estimates. ■ means planned work
 ### B · Performance and platform
 
 - [ ] Rust native desktop for Linux, Windows and macOS. Compare GPUI, Iced and egui using identical editing and scrolling workloads. Consider custom rendering only if measurements justify its maintenance cost.
-- [ ] Proposed budgets on agreed hardware in release builds — cold start to first editable frame <500 ms, idle RAM <50 MB, small project <100 MB, idle CPU <0.5%, typing to paint <10 ms, base install <30 MB. Record OS, hardware, workload, repeated measurements and total process tree alongside core-only figures. No results yet.
+- [ ] Proposed budgets on agreed hardware in release builds — cold start to first editable frame <500 ms, idle RAM <50 MB, small project <100 MB, idle CPU <0.5%, typing to paint <10 ms, base install <30 MB. Record OS, hardware, workload, repeated measurements and total process tree alongside core-only figures. Initial [Linux measurements](docs/verification.md) are available. The user prioritizes speed and low idle CPU over a hard RAM cap.
 - [ ] Event-driven rendering, incremental parsing, optional installations and idle shutdown for language servers. Verify opening a Python file starts no database, board or AI services. Offline core, no mandatory cloud or default telemetry.
 
 ### C · Shared editor and CLI
@@ -107,6 +116,7 @@ Columns are dependency stages with no duration estimates. ■ means planned work
 | 2026-12-12 | 3/6 • Two tests passed for UTF-8, CRLF, external edits, binary and oversized files. | [Document model and tests](src/document.rs) |
 | 2026-12-12 | 4/6 • Linux release opened in Xvfb. Edited a copy of readings.py, saved with Ctrl+S, ran F5 and switched to report.sql. SQLite returned four rows. | [Desktop](src/desktop.rs), [highlighting](src/syntax.rs), [jobs](src/job.rs) |
 | 2026-12-12 | 5/6 • Eight tests, lint, release, two GUI runs, PostgreSQL 17 and Uno compilation passed. RAM goal remains open. Hardware untested. | [Test record](docs/verification.md), [CLI tests](tests/cli.rs) |
+| 2026-12-12 | 6/6 • Linux archive prepared. User prioritizes speed and low overhead over a fixed RAM limit. Median visible startup 100 ms warm, 77 MiB RSS. | [Setup and shortcuts](README.md), [measurements](docs/verification.md) |
 
 ## Maintenance rule
 
