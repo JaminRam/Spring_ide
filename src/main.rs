@@ -1,4 +1,7 @@
+mod desktop;
 mod document;
+mod job;
+mod syntax;
 mod tasks;
 
 use std::{env, path::Path, process::ExitCode};
@@ -45,6 +48,8 @@ fn run() -> Result<()> {
             println!("spring-ide [FOLDER|FILE]\nspring-ide run FILE  (Python, SQLite, PlatformIO build)\nspring-ide postgres FILE.sql | micro FILE.py | upload FILE.cpp\nspring-ide sqlite FILE.sql DATABASE");
             Ok(())
         }
+        [] => desktop::launch(root),
+        [path] => desktop::launch(Path::new(path).canonicalize()?),
         _ => Err("See --help".into()),
     }
 }
