@@ -6,18 +6,18 @@ Updated 2026-12-12 · Implementation · Spring IDE (formerly Sprig)
 
 The user authorized implementation and GitHub pushes. Work on **feature/desktop-mvp**. Keep direction D (hybrid) and load external tools on demand. The table below measures this first usable slice only. The longer-term scope follows.
 
-**First usable build • 1/6 steps complete (17%)**
+**First usable build • 2/6 steps complete (33%)**
 
 | Step | State | Reference |
 |---|---|---|
 | 1. Bootstrap | Done | [Manifest](Cargo.toml), [lock](Cargo.lock), [instructions](AGENTS.md) |
-| 2. Shared execution and configuration | Pending | |
+| 2. Shared execution and configuration | Done | [CLI](src/main.rs), [targets](src/tasks.rs) |
 | 3. File and editing model | Pending | |
 | 4. Desktop integration | Pending | |
 | 5. Verification | Pending | |
 | 6. Usage and handoff | Pending | |
 
-Next — implement local, explicit Run actions. The Python experiment is being superseded. No agent sandbox or secret broker exists. Never connect agents to this developer-run prototype.
+Next — protect edits and file saves. No agent sandbox or secret broker exists. Never connect agents to this developer-run prototype.
 
 ## Gantt-style plan
 
@@ -103,6 +103,7 @@ Columns are dependency stages with no duration estimates. ■ means planned work
 | 2026-12-12 | Hybrid D and earlier features retained | A–J are in scope across stages |
 | 2026-12-12 | Main workspace concept generated in chat | sensor-lab explorer, readings.py active beside report.sql and main.cpp, Results drawer, Python and PostgreSQL status. Static illustration only. Next review database, device and agent states. |
 | 2026-12-12 | 1/6 • User requested implementation and tracking | Created main README and feature branch. Chose egui with native glow for a first measurable build. No toolkit comparison yet. Rust 1.88, Cargo.lock generated. |
+| 2026-12-12 | 2/6 • Built Rust CLI. Sample Python returned 21.85 °C and SQLite returned four sorted rows. PostgreSQL and board commands need external tools. | [CLI](src/main.rs), [targets](src/tasks.rs) |
 
 ## Maintenance rule
 
