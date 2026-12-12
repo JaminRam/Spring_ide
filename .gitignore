@@ -1,0 +1,8 @@
+__pycache__/
+.pio/
+*.sqlite3*
+.venv/
+
+/target/
+.env
+.env.*
