@@ -2,7 +2,7 @@
 
 A compact native Rust editor and command-line runner for Python, PostgreSQL, SQLite and microcontrollers. The first build uses egui and OpenGL. External tools start when you run a task. There is no bundled browser, cloud account or telemetry.
 
-![Spring IDE running the sample Python project](docs/python.png)
+![Spring IDE running the sample Python project](docs/navigation.png)
 
 ## Start here
 
@@ -11,7 +11,7 @@ If you already have the Linux x86_64 archive, extract it in a writable location 
 Install [Rust](https://rustup.rs/) 1.88 or newer with the platform C compiler and linker. SQLite is compiled in. Linux desktops need OpenGL, X11 or Wayland, and a desktop portal or Zenity for file dialogs. On Windows use the MSVC toolchain with Visual Studio C++ Build Tools. On macOS install the Xcode command line tools.
 
 ```sh
-git clone --branch feature/desktop-mvp https://github.com/JaminRam/Spring_ide.git
+git clone --branch feature/workspace-navigation https://github.com/JaminRam/Spring_ide.git
 cd Spring_ide
 cargo run --locked --release -- examples/readings.py
 ```
@@ -34,6 +34,20 @@ For subsequent launches, run the executable in `target/release` or install with 
 | Override Python for the session | Python · Auto in the status bar, then choose an executable |
 
 Use Command on macOS in place of Ctrl. Drag the explorer or output divider to resize. Tabs with a dot have unsaved changes. The editor accepts UTF-8 text up to 2 MiB, uses lightweight syntax coloring below 128 KiB and checks for external changes before writing. Copy your edits elsewhere before closing a conflicted tab. New creates a file immediately and refuses to overwrite an existing one. Refresh the explorer after external file changes. Build, cache and virtual environment folders are hidden.
+
+### Navigate a workspace
+
+Open the project **folder** to see sibling directories. Click a folder to expand or collapse it. After selecting a folder, use the arrow keys to navigate and Enter to open. Click a breadcrumb or **Reveal** to locate the active file. **Collapse** closes subfolders. Use the **•••** menu to include normally hidden build and environment folders. Symbolic links are skipped. Right-click for path copying or to create a file or folder inside a directory.
+
+| Command | Action |
+|---|---|
+| Ctrl+P | Find a file by any part of its relative path |
+| Ctrl+Shift+F | Search saved workspace text and open a match at its line |
+| Ctrl+Shift+P | [Filter commands](docs/commands.png), type a line number, save all, toggle panels or show Git status, unstaged diff or recent log |
+| Ctrl+F | Find the next literal match or replace all matches in the current tab |
+| TODO | [Collect TODO and FIXME comments](docs/tasks.png) and jump to a line. Choose Tree to return. |
+
+Search uses the first 200 matches, skips binary content and reads text files up to 2 MiB. Save edits before searching. The TODO scan uses line-based comment detection and may miss multiline comments. Refresh to rescan external changes. Git commands require Git on PATH.
 
 ## Runners
 

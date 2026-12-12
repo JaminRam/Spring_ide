@@ -33,3 +33,9 @@ No board was connected. Upload, serial communication, native file dialogs on a f
 The priority is a responsive editor with low idle overhead. Treat 50 MB as a stretch goal. Under Linux Xvfb at 1180×760, five consecutive launches of the release executable with examples/readings.py took **179, 100, 92, 89 and 145 ms** from process creation to detection of the mint Run button in the X11 framebuffer. Median **100 ms**, warm filesystem caches, polling every 4 ms. This measures visible UI, not typing latency or cold startup.
 
 After two seconds settling on the fifth launch, /proc/PID/stat showed no measurable increase in user plus system CPU ticks over 15 seconds. Resident memory was **77.0 MiB** from /proc/PID/statm. This excludes the virtual display server. Repeat on target hardware with focus, active typing and a larger project before comparing toolkits.
+
+## Workspace navigation • 2026-12-12
+
+Twelve tests passed locally, including 35-level reveal and collapse, non-overwriting creation, Unicode search and comment detection. Formatting and strict Clippy passed. In the Linux release UI, opened src/sensors/temperature/readings.py, ran Python, expanded firmware/uno/src alongside it and used Ctrl+Shift+P to filter commands. The TODO command found a Python TODO and C++ FIXME. Clicking the Python result selected line 10. See [tree](navigation.png), [palette](commands.png) and [tasks](tasks.png).
+
+The previous [CI run](https://github.com/JaminRam/Spring_ide/actions/runs/49041686793) also passed automated tests, release builds and packaged CLI smoke checks on Linux x64, Windows x64, macOS arm64 and macOS x64. This does not verify native interactions on every desktop.

@@ -8,7 +8,7 @@ The user authorized implementation and GitHub pushes. Desktop base **feature/des
 
 **Cross-platform builds • 3/3 steps** — [workflow](.github/workflows/desktop.yml) written, [Linux packaging smoke check](scripts/package.py) passed, [all four hosted targets passed on the base build](https://github.com/JaminRam/Spring_ide/actions/runs/49041686793). See [download steps](README.md#github-actions-downloads).
 
-**Workspace navigation • 3/4 steps** — tree and recursive search verified. TODO list implemented. Next add keyboard commands. [Code](src/explorer.rs) · [Desktop check](docs/navigation.png)
+**Workspace navigation • 4/4 steps** — tree and recursive search verified. TODO list and command palette verified on Linux. [Code](src/explorer.rs) · [Desktop check](docs/navigation.png)
 
 **First usable build • 6/6 steps complete (100%)**
 
@@ -21,7 +21,7 @@ The user authorized implementation and GitHub pushes. Desktop base **feature/des
 | 5. Verification | Done | [Test record](docs/verification.md), [CLI tests](tests/cli.rs) |
 | 6. Usage and handoff | Done | [Setup and shortcuts](README.md), [measurements](docs/verification.md) |
 
-Next — profile real typing and larger projects, test Windows and macOS, then add project-aware language services on demand. No agent sandbox or secret broker exists. Never connect agents to this developer-run prototype.
+Next — verify interactive navigation on Windows and macOS, profile large trees and add relative path completion (K). No agent sandbox or secret broker exists. Never connect agents to this developer-run prototype.
 
 ## Gantt-style plan
 
@@ -144,6 +144,7 @@ The named tools describe desired functionality. No third-party extension runtime
 | 2026-12-12 | Packaging 3/3 • Windows, Linux and both Mac builds passed | [Hosted run](https://github.com/JaminRam/Spring_ide/actions/runs/49041686793). UI checks remain platform-specific. |
 | 2026-12-12 | Navigation 2/4 • Tree, breadcrumbs and project search. Seven requested tools added to K and L. | [Explorer](src/explorer.rs), [screenshot](docs/navigation.png), 11 tests passed. |
 | 2026-12-12 | Navigation 3/4 • On-demand clickable TODO and FIXME comments | [Marker tests and explorer](src/explorer.rs). Scans saved text with line-oriented heuristics. |
+| 2026-12-12 | Navigation 4/4 • Keyboard commands, go to line, save all, current-tab replace all and read-only Git actions | [Commands](docs/commands.png), [clickable TODO results](docs/tasks.png), 12 local tests. |
 
 ## Maintenance rule
 

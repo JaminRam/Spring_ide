@@ -61,6 +61,8 @@ struct Workspace {
     quitting: bool,
     find: bool,
     query: String,
+    replacement: String,
+    palette: Option<String>,
     next: usize,
     focus_find: bool,
     focus_editor: bool,
@@ -240,8 +242,132 @@ impl Workspace {
         Ok(())
     }
 
+    fn show_palette(&mut self, ctx: &Context) {
+        if self.pending.is_some() {
+            self.palette = None;
+            return;
+        }
+        if ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND | Modifiers::SHIFT, Key::P)) {
+            self.palette = Some(String::new());
+        }
+        let Some(query) = self.palette.as_mut() else {
+            return;
+        };
+        let mut action = None;
+        let response = Modal::new(Id::new("commands")).show(ctx, |ui| {
+            ui.set_width(385.);
+            ui.colored_label(MINT, "COMMANDS");
+            let r = ui.add(
+                TextEdit::singleline(query)
+                    .desired_width(f32::INFINITY)
+                    .hint_text("Filter commands or enter a line number"),
+            );
+            r.request_focus();
+            let mut items = vec![
+                "Open folder",
+                "Open file",
+                "New file",
+                "Quick open by path",
+                "Search workspace text",
+                "Toggle TODO list",
+                "Toggle explorer",
+                "Toggle output",
+                "Save all",
+            ];
+            if !self.tabs.is_empty() {
+                items.extend(["Reveal active file", "Find and replace", "Close active tab"])
+            }
+            if self.job.is_none() {
+                items.extend(["Git status", "Git diff", "Git log"])
+            }
+            let filter = query.trim().to_lowercase();
+            items.retain(|item| item.to_lowercase().contains(&filter));
+            if !self.tabs.is_empty() && filter.parse::<usize>().is_ok() {
+                items.insert(0, "Go to line")
+            }
+            if items.is_empty() {
+                ui.label("No matching commands");
+            }
+            for (i, name) in items.into_iter().enumerate() {
+                if ui.selectable_label(i == 0, name).clicked()
+                    || (i == 0 && ctx.input(|i| i.key_pressed(Key::Enter)))
+                {
+                    action = Some(name)
+                }
+            }
+        });
+        let number = query.trim().parse::<usize>().ok();
+        if action.is_some() || response.should_close() {
+            self.palette = None;
+        }
+        match action {
+            Some("Open folder") => self.request(ctx, Action::Folder),
+            Some("Open file") => self.pick(false),
+            Some("New file") => self.pick(true),
+            Some("Toggle explorer") => self.explorer = !self.explorer,
+            Some("Toggle output") => self.drawer = !self.drawer,
+            Some("Toggle TODO list") => {
+                self.tree.toggle_tasks();
+                self.explorer = true;
+            }
+            Some("Quick open by path" | "Search workspace text") => {
+                self.explorer = true;
+                self.tree
+                    .focus_search(action == Some("Search workspace text"));
+            }
+            Some("Reveal active file") => {
+                self.explorer = true;
+                self.tree.reveal(&self.root, &self.tabs[self.active].path);
+            }
+            Some("Go to line") => {
+                self.jump = number;
+                self.focus_editor = true;
+            }
+            Some("Find and replace") => {
+                self.find = true;
+                self.focus_find = true;
+                self.next = 0;
+            }
+            Some("Close active tab") => self.request(ctx, Action::Close(self.active)),
+            Some("Save all") => {
+                for doc in &mut self.tabs {
+                    if doc.dirty() {
+                        if let Err(e) = doc.save() {
+                            let name = doc.name();
+                            self.error(format!("{name}: {e}"));
+                            return;
+                        }
+                    }
+                }
+                self.tree.refresh();
+                self.status = "Saved all".into()
+            }
+            Some(label @ ("Git status" | "Git diff" | "Git log")) => {
+                let args: &[&str] = match label {
+                    "Git status" => &["status", "--short", "--branch"],
+                    "Git diff" => &["diff", "--no-ext-diff", "--no-textconv"],
+                    _ => &["log", "--oneline", "-20"],
+                };
+                let mut cmd = std::process::Command::new("git");
+                cmd.current_dir(&self.root)
+                    .args(["--no-pager", "--no-optional-locks"])
+                    .args(args);
+                match Job::start(cmd) {
+                    Ok(job) => {
+                        self.job = Some(job);
+                        self.drawer = true;
+                        self.output = format!("{label}\n\n");
+                        self.status = "Running".into()
+                    }
+                    Err(e) => self.error(e),
+                }
+            }
+            _ => {}
+        }
+    }
+
     fn toolbar(&mut self, ctx: &Context) {
-        let enabled = self.pending.is_none();
+        let enabled = self.pending.is_none() && self.palette.is_none();
         if enabled {
             let text =
                 ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND | Modifiers::SHIFT, Key::F));
@@ -279,6 +405,14 @@ impl Workspace {
                     }
                     if ui.selectable_label(self.drawer, "Output").clicked() || key(Key::J) {
                         self.drawer = !self.drawer
+                    }
+                    if ui.available_width() > 325.
+                        && ui
+                            .button("Commands…")
+                            .on_hover_text("Ctrl+Shift+P")
+                            .clicked()
+                    {
+                        self.palette = Some(String::new())
                     }
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         if let Some(job) = &mut self.job {
@@ -432,7 +566,10 @@ impl Workspace {
                 }
             });
         });
-        if self.pending.is_none() && ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::W)) {
+        if self.pending.is_none()
+            && self.palette.is_none()
+            && ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::W))
+        {
             close = Some(self.active)
         }
         if let Some(i) = close {
@@ -480,7 +617,11 @@ impl Workspace {
         let mut search = false;
         if self.find {
             ui.horizontal(|ui| {
-                let r = ui.add(TextEdit::singleline(&mut self.query).hint_text("Find in file"));
+                let r = ui.add(
+                    TextEdit::singleline(&mut self.query)
+                        .desired_width(135.)
+                        .hint_text("Find in file"),
+                );
                 if self.focus_find {
                     r.request_focus();
                     self.focus_find = false
@@ -490,6 +631,20 @@ impl Workspace {
                 }
                 search = ui.button("Next").clicked()
                     || (r.lost_focus() && ctx.input(|i| i.key_pressed(Key::Enter)));
+                ui.add(
+                    TextEdit::singleline(&mut self.replacement)
+                        .desired_width(105.)
+                        .hint_text("Replace with"),
+                );
+                if ui
+                    .add_enabled(!self.query.is_empty(), Button::new("Replace all"))
+                    .clicked()
+                {
+                    let n = doc.text.matches(&self.query).count();
+                    doc.text = doc.text.replace(&self.query, &self.replacement);
+                    self.status = format!("{n} replacements");
+                    self.next = 0;
+                }
                 if ui.button("Close").clicked() || ctx.input(|i| i.key_pressed(Key::Escape)) {
                     self.find = false;
                     self.focus_editor = true
@@ -670,6 +825,7 @@ impl eframe::App for Workspace {
                 return;
             }
         }
+        self.show_palette(ctx);
         self.toolbar(ctx);
         self.panels(ctx);
         CentralPanel::default()
